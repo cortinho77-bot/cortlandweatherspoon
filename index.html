@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taniti tourism prototype</title>
+<meta name="claude:search" content="A first-draft prototype of a tourism website for the fictional island of Taniti. A top menu switches between Home, Things to Do, Lodging, Dining, Getting Here and Around, Visitor Essentials, FAQ and My Trip, and each page shows one full-screen background photo of a Pacific island scene. Plain grayscale wireframe styling with a photo credit in the footer.">
+<style>
+* { 
+  box-sizing: border-box;
+ }
+body { 
+  margin: 0; min-height: 100vh; 
+  display: flex; 
+  flex-direction: column; 
+  font: 16px Arial, Helvetica, sans-serif; 
+  color: #222; }
+header { 
+  display: flex;
+   flex-wrap: wrap; 
+   align-items: center; 
+   gap: 8px; 
+   padding: 10px 16px; 
+   background: #fff; 
+   border-bottom: 1px solid #999; 
+  }
+nav { 
+  display: flex;
+   flex-wrap: wrap; 
+   gap: 4px; 
+   margin-left: auto; }
+button { 
+  font: inherit; 
+  min-height: 44px; 
+  padding: 0 12px; border: 0; 
+  background: #fff; 
+  color: #222; cursor: pointer; 
+}
+button:focus-visible { 
+  outline: 3px solid #222; 
+  outline-offset: 2px; 
+}
+button.on { 
+  text-decoration: underline; 
+}
+.logo { border: 1px solid #222; 
+  font-weight: bold;
+ }
+.trip { background: #333; color: #fff; 
+  border-radius: 4px; 
+}
+main { flex: 1; min-height: 60vh; 
+  background: #ddd center / cover no-repeat;
+ }
+footer { padding: 12px 16px; 
+  background: #eee; border-top: 1px solid #999; 
+  font-size: 13px; color: #444; 
+}
+footer a 
+{ 
+  color: #222; 
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="logo" data-page="home">TANITI</button>
+  <nav aria-label="Main">
+    <button data-page="things">Things to Do</button>
+    <button data-page="lodging">Lodging</button>
+    <button data-page="dining">Dining</button>
+    <button data-page="around">Getting Here &amp; Around</button>
+    <button data-page="essentials">Visitor Essentials</button>
+    <button data-page="faq">FAQ</button>
+    <button class="trip" data-page="trip">My Trip</button>
+  </nav>
+</header>
+
+<main id="page" role="img"></main>
+
+<footer>© Taniti Tourism (prototype) · <span id="credit"></span></footer>
+
+<script>
+{
+  // page: [photo file, place, photographer, license, license link, Wikimedia Commons file]
+  const pages = {
+    home:       ['beach.jpg',   'Wailoaloa Beach, Viti Levu, Fiji', 'Keith Yahl', 'CC BY 2.0', 'by/2.0/', 'Fiji_Public_Beach.jpg'],
+    things:     ['kayak.jpg',   'Guided kayak tour, Sarasota, Florida, USA', 'Fred Hsu', 'CC BY-SA 3.0', 'by-sa/3.0/', '2017_Sarasota_Adventure_Kayak_Guided_Tour_the_Fleet_02_FRD_9380.jpg'],
+    lodging:    ['resort.jpg',  'Sheraton Denarau pool, Fiji', 'Jpatokal', 'CC BY-SA 4.0', 'by-sa/4.0/', 'Sheraton_Denarau_poolside_view.jpg'],
+    dining:     ['food.jpg',    'Grilled salmon dish, Italy', 'Pava', 'CC BY-SA 3.0 IT', 'by-sa/3.0/it/', '"15_-_ITALY_-_grill_salmon_with_lattuce.jpg'],
+    around:     ['airport.jpg', 'Approaching Nadi International Airport, Fiji', 'Maksym Kozlenko', 'CC BY-SA 4.0', 'by-sa/4.0/', 'Approaching_Nadi_International_Airport.jpg'],
+    essentials: ['street.jpg',  'Beach Street, Levuka, Fiji', 'Anton Leddin', 'CC BY-SA 3.0', 'by-sa/3.0/', 'BeachStreetLevuka.jpg'],
+    faq:        ['beach.jpg',   'Wailoaloa Beach, Viti Levu, Fiji', 'Keith Yahl', 'CC BY 2.0', 'by/2.0/', 'Fiji_Public_Beach.jpg'],
+    trip:       ['hotel.jpg',   'Kadavu Hotel, Fiji', 'Stefan Heinrich', 'CC BY-SA 3.0', 'by-sa/3.0/', 'Kandavu_Hotel.jpg']
+  };
+
+  const main = document.getElementById('page');
+  const credit = document.getElementById('credit');
+
+  function show(name) {
+    const [file, place, author, license, licenseLink, source] = pages[name];
+    main.style.backgroundImage = `url(img/${file})`;
+    main.setAttribute('aria-label', `Photo: ${place}`);
+    credit.innerHTML = `Photo: ${place} by ${author}, <a href="https://creativecommons.org/licenses/${licenseLink}">${license}</a>, ` +
+      `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(source)}">source</a>`;
+    document.querySelectorAll('header button').forEach(b => b.classList.toggle('on', b.dataset.page === name));
+  }
+
+  document.querySelector('header').addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (button) show(button.dataset.page);
+  });
+
+  show('home');
+}
+</script>
+</body>
+</html>

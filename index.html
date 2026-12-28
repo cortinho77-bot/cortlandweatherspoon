@@ -50,6 +50,25 @@ nav button {font-size:14px;padding:4px}
 .hero .wrap {padding:26px 0}
 .grid {padding-top:16px}
 }
+.bar,dialog li {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.booking {grid-column:1/-1;background:#e1f1ec;padding:16px 20px;border-radius:12px}
+.booking button {padding-inline:26px}
+button:disabled {opacity:.55;cursor:default}
+dialog {width:min(520px,94vw);color:inherit;padding:clamp(16px,4vw,30px);border:none;border-radius:16px;max-height:90dvh}
+dialog::backdrop {background:#092b31aa}
+dialog .bar button {font-size:24px}
+dialog h2 {outline:none;flex:1}
+dialog .notice {background:#e1f1ec;padding:12px;border-radius:8px;margin:12px 0 20px}
+dialog label {justify-content:space-between;flex-wrap:wrap;margin:14px 0;font-weight:bold}
+dialog input {font:inherit;font-weight:normal;color:inherit;border:1px solid #96b3ac;border-radius:6px;padding:9px;width:min(100%,210px);min-height:44px}
+dialog .actions {justify-content:flex-end;margin-top:22px}
+dialog ul {padding:0}
+dialog li {border-top:1px solid #d6e0da;padding:10px 0}
+#dates {margin-top:15px}
+@media print {
+ body:has(dialog[open]) > :not(dialog),dialog button {display:none}
+ dialog[open] {position:static;width:100%;max-height:none;overflow:visible}
+}
 </style>
 </head>
 <body>
@@ -70,6 +89,22 @@ nav button {font-size:14px;padding:4px}
 <main id="page"></main>
 <div role="status" id="status" class="wrap"></div>
 
+<dialog id="checkout" aria-labelledby="checkout-title">
+  <div class="bar"><h2 id="checkout-title" tabindex="-1">Check Out</h2><button data-close aria-label="Close checkout">×</button></div>
+  <p class="notice">Practice booking only. No payment or real reservation will be made.</p>
+  <form data-step="0">
+    <label>Arrival<input type="date" name="arrival" required></label>
+    <label>Departure<input type="date" name="departure" required></label>
+    <label>Travelers<input type="number" name="travelers" value="1" required min="1" step="1"></label>
+    <p>Arrival is Day 1. Unscheduled items stay flexible.</p>
+    <div class="actions"><button data-close type="button">Back to My Trip</button><button class="primary">Review trip</button></div>
+  </form>
+  <div data-step="1" hidden><p>Check your dates and saved choices before confirming.</p></div>
+  <div data-step="2" hidden><strong id="reference"></strong></div>
+  <section data-step="1" hidden id="summary"><p id="dates"></p><ul></ul></section>
+  <div data-step="1" hidden><div class="actions"><button id="edit">Edit details</button><button id="confirm" class="primary">Confirm demo booking</button></div></div>
+  <div data-step="2" hidden><div class="actions"><button id="print">Print itinerary</button><button data-close class="primary">Done</button></div></div>
+</dialog>
 <footer>© Taniti Tourism (prototype) · <span id="credit"></span></footer>
 
 <script>
@@ -96,7 +131,7 @@ nav button {font-size:14px;padding:4px}
     around: ['Getting Here & Around', 'Plan your arrival, then choose how to get around Taniti City and the rest of the island.'],
     essentials: ['Visitor Essentials', 'A few practical details to help you prepare for your stay.'],
     faq: ['Frequently asked questions', 'Select a question to read the answer.'],
-    trip: ['My Trip', 'Choose a day for each saved item. Your plan stays in this browser. Saving an item does not make a reservation.']
+    trip: ['My Trip', 'Choose a day for each saved item. Your plan stays in this browser. Select Check Out to try a demo booking.']
   };
   const options = {
     things: [
@@ -138,6 +173,7 @@ nav button {font-size:14px;padding:4px}
     ['Where can I stay?', 'Choose from a hostel, family-owned hotels, bed and breakfasts or a four-star resort. Open Lodging to compare them.'],
     ['Can I buy groceries late at night?', options.dining[3][2]],
     ['What currency should I bring?', options.essentials[0][2]],
+    ['How do I check out?', 'Save an item, open My Trip and select Check Out. Enter dates and the number of travelers, review your itinerary and confirm the demo booking. No real reservation or payment is made.'],
     ['How do I save my plans?', 'Select Add to My Trip on a listing. Open My Trip to assign a day or remove an item. Plans are saved only in this browser and do not create bookings.']
   ];
   const items = new Map();
@@ -178,6 +214,48 @@ nav button {font-size:14px;padding:4px}
     <path fill="#239eaa" d="M0 235H1440V320H0Z"/><path fill="#94dcd1" d="M750 241h176l-124 6zm35 13h110l-67 5zm-49 20h172l-102 6z"/>
     <path stroke="#15484d" stroke-width="4" fill="none" d="M661 88q15-4 25 8q7-15 21-16m10-21q10-3 18 6q3-10 15-11"/>
   </svg>`;
+  const dialog = document.getElementById('checkout');
+  const form = dialog.querySelector('form');
+  const {arrival,departure,travelers} = form.elements;
+  const dateKey = d => d.toISOString().slice(0,10);
+  function updateDates() {
+    departure.min = arrival.value ? dateKey(new Date(arrival.valueAsNumber + Math.max(1, ...plan.values()) * 86400000)) : arrival.min;
+    departure.setCustomValidity(departure.value && departure.value < departure.min ?
+      'Choose '+departure.min+' or later to allow at least one night and include all scheduled days.' : '');
+  }
+  arrival.oninput = departure.oninput = updateDates;
+  function step(n) {
+    dialog.querySelectorAll('[data-step]').forEach(el=>el.hidden=Number(el.dataset.step)!==n);
+    dialog.querySelector('#summary').hidden=n===0;
+    dialog.querySelector('h2').textContent=['Check Out','Review your trip','Demo booking confirmed'][n];
+    dialog.querySelector('h2').focus();
+    dialog.scrollTop=0;
+  }
+  function checkout() {
+    const now = new Date();
+    arrival.min=dateKey(new Date(now.getTime()-now.getTimezoneOffset()*60000));
+    updateDates();
+    dialog.showModal();
+    step(0);
+  }
+  const formatDate = ms => new Date(ms).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  form.onsubmit = e=>{
+    e.preventDefault();
+    const start=arrival.valueAsNumber;
+    const nights=(departure.valueAsNumber-start)/86400000;
+    dialog.querySelector('#dates').textContent = formatDate(start)+' – '+formatDate(departure.valueAsNumber)+' · '+nights+' night'+(nights===1?'':'s')+' · '+travelers.value+' traveler'+(travelers.value==='1'?'':'s');
+    dialog.querySelector('ul').innerHTML=[...plan].sort((a,b)=>(a[1]||31)-(b[1]||31)).map(([id,day])=>
+      `<li><strong>${items.get(id).title}</strong><span>${day?formatDate(start+(day-1)*86400000):'Flexible'}</span></li>`).join('');
+    step(1);
+  };
+  dialog.querySelector('#edit').onclick=()=>step(0);
+  dialog.querySelector('#confirm').onclick=()=>{
+    const reference='TAN-'+Date.now().toString(36).toUpperCase();
+    dialog.querySelector('#reference').textContent='Demo reference '+reference;
+    step(2);
+  };
+  dialog.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dialog.close());
+  dialog.querySelector('#print').onclick=()=>window.print();
   let current;
   function show(name, focus=true) {
     current=name;
@@ -189,6 +267,7 @@ nav button {font-size:14px;padding:4px}
     else if(name==='faq') content=questions.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
     else if(name==='trip') content=plan.size ? [...plan.keys()].sort((a,b)=>(plan.get(a)||31)-(plan.get(b)||31)).map(id=>card(id,true)).join('') : links();
     else content=options[name].map(([id])=>card(id,false)).join('');
+    if(name==='trip') content=`<div class="bar booking"><strong>${plan.size?plan.size+' saved item'+(plan.size===1?'':'s'):'Save an item to check out'}</strong><button id="begin" class="primary" ${plan.size?'':'disabled'}>Check Out</button></div>`+content;
     main.innerHTML=`<div class="hero ${name==='home'?'home':''}">${file?'':island}
       <div class="wrap"><h1 tabindex="-1">${title}</h1><p>${name==='trip'&&!plan.size?'Your trip is empty. Browse the guides below and select Add to My Trip to start planning.':intro}</p></div></div>
       <div class="wrap grid ${name==='faq'?'faq':''}">${content}</div>`;
@@ -205,6 +284,7 @@ nav button {font-size:14px;padding:4px}
   document.addEventListener('click',e=>{
     const button=e.target.closest('button');
     if(!button) return;
+    if(button.id==='begin' && plan.size) return checkout();
     if(button.dataset.page) return show(button.dataset.page);
     const id=button.dataset.save;
     if(!items.has(id)) return;

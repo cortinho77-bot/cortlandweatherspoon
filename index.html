@@ -79,6 +79,9 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
 #summary li div {flex:1;min-width:145px}
 #stayLabel select {max-width:100%}
 #stayLabel[hidden] {display:none}
+.stayRate {color:#075c54;font-weight:700}
+#lodgingCost {background:#e1f1ec;padding:14px;border-radius:8px}
+#lodgingCost[hidden] {display:none}
 </style>
 </head>
 <body>
@@ -111,7 +114,7 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
   </form>
   <div data-step="1" hidden><p>Check your dates and saved choices before confirming.</p></div>
   <div data-step="2" hidden><strong id="reference"></strong></div>
-  <section data-step="1" hidden id="summary"><p id="dates"></p><ul></ul></section>
+  <section data-step="1" hidden id="summary"><p id="dates"></p><ul></ul><div class="bar" id="lodgingCost" hidden><strong>Lodging subtotal (USD)</strong><strong id="amount"></strong></div></section>
   <div data-step="1" hidden><div class="actions"><button id="edit">Edit details</button><button id="confirm" class="primary">Confirm itinerary</button></div></div>
   <div data-step="2" hidden><div class="actions"><button id="print">Print itinerary</button><button data-close class="primary">Done</button></div></div>
 </dialog>
@@ -226,13 +229,18 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
       <p>${author} (${year}). <i>${title}</i>${translation?' ['+translation+']':''} [Photograph]. Wikimedia Commons. <a href="${url}">${url}</a></p></li>`;
   }).join('');
   const status = document.getElementById('status');
+  const lodgingRates = {hostel:35, hotel:125, breakfast:95, resort:280};
+  const dollars = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+  function stayRate(id) {
+    return dollars.format(lodgingRates[id])+' USD per '+(id==='hostel'?'guest per night':'room per night (2 guests)');
+  }
   function card(id, saved) {
     const {section,title,description} = items.get(id);
     const control = saved
       ? `<label>Day <select data-day="${id}" aria-label="Day for ${title}">${Array.from({length:31},(_,i)=>
           `<option value="${i}" ${plan.get(id)===i?'selected':''}>${i||'Unscheduled'}</option>`).join('')}</select></label>`
       : '';
-    return `<article>${saved?'<small>'+guide[section][0]+'</small>':''}<h2 id="title-${id}">${title}</h2><p>${description}</p>
+    return `<article>${saved?'<small>'+guide[section][0]+'</small>':''}<h2 id="title-${id}">${title}</h2><p>${description}</p>${section==='lodging'?`<span class="stayRate">${stayRate(id)}</span>`:''}
       ${control}<button data-save="${id}" aria-describedby="title-${id}">${saved?'Remove':plan.has(id)?'Remove from My Trip':'+ Add to My Trip'}</button></article>`;
   }
   const shortcuts = ['things','lodging','around'];
@@ -281,11 +289,21 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
     const start=arrival.valueAsNumber;
     const nights=(departure.valueAsNumber-start)/86400000;
     dialog.querySelector('#dates').textContent = formatDate(start)+' – '+formatDate(departure.valueAsNumber)+' · '+nights+' night'+(nights===1?'':'s')+' · '+travelers.value+' traveler'+(travelers.value==='1'?'':'s');
+    const stay=form.elements.stay.value;
+    const cost=dialog.querySelector('#lodgingCost');
+    cost.hidden=!stay;
+    let breakdown='';
+    if(stay) {
+      const hostel=stay==='hostel';
+      const units=hostel?Number(travelers.value):Math.ceil(Number(travelers.value)/2);
+      breakdown=dollars.format(lodgingRates[stay])+' × '+units+(hostel?' guest':' room')+(units===1?'':'s')+' × '+nights+' night'+(nights===1?'':'s');
+      cost.querySelector('#amount').textContent=dollars.format(lodgingRates[stay]*units*nights);
+    } else cost.querySelector('#amount').textContent='';
     dialog.querySelector('ul').innerHTML=[...plan]
       .filter(([id])=>items.get(id).section!=='lodging'||id===form.elements.stay.value)
       .sort((a,b)=>(a[1]||31)-(b[1]||31)).map(([id,day])=>{
         const when=items.get(id).section==='lodging'?'Full stay':day?formatDate(start+(day-1)*86400000):'Flexible';
-        return `<li><div><strong>${items.get(id).title}</strong><span>${when}</span></div></li>`;
+        return `<li><div><strong>${items.get(id).title}</strong><span>${when}</span>${id===stay?`<span>${breakdown}</span>`:''}</div></li>`;
       }).join('');
     step(1);
   };

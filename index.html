@@ -58,6 +58,7 @@ dialog {width:min(520px,94vw);color:inherit;padding:clamp(16px,4vw,30px);border:
 dialog::backdrop {background:#092b31aa}
 dialog .bar button {font-size:24px}
 dialog h2 {outline:none;flex:1}
+dialog .notice {background:#e1f1ec;padding:12px;border-radius:8px;margin:12px 0 20px}
 dialog label {justify-content:space-between;flex-wrap:wrap;margin:14px 0;font-weight:bold}
 dialog input {font:inherit;font-weight:normal;color:inherit;border:1px solid #96b3ac;border-radius:6px;padding:9px;width:min(100%,210px);min-height:44px}
 dialog .actions {justify-content:flex-end;margin-top:22px}
@@ -75,13 +76,12 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
 #sources p {padding:0 0 0 2em;text-indent:-2em;line-height:2;overflow-wrap:anywhere}
 #sources small {font-size:.86rem;letter-spacing:0;text-transform:none}
 #sources a {text-decoration:underline;text-underline-offset:3px}
+.rate,#total {color:#075c54;font-weight:700}
+.total {padding:14px;background:#e1f1ec;border-radius:8px}
 #summary li span {display:block;font-size:.88rem;color:#435955}
 #summary li div {flex:1;min-width:145px}
 #stayLabel select {max-width:100%}
 #stayLabel[hidden] {display:none}
-.stayRate {color:#075c54;font-weight:700}
-#lodgingCost {background:#e1f1ec;padding:14px;border-radius:8px}
-#lodgingCost[hidden] {display:none}
 </style>
 </head>
 <body>
@@ -104,6 +104,7 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
 
 <dialog id="checkout" aria-labelledby="checkout-title">
   <div class="bar"><h2 id="checkout-title" tabindex="-1">Check Out</h2><button data-close aria-label="Close checkout">×</button></div>
+  <p class="notice">All estimates are in U.S. dollars (USD).</p>
   <form data-step="0">
     <label id="stayLabel">Lodging<select name="stay"></select></label>
     <label>Arrival<input type="date" name="arrival" required></label>
@@ -114,7 +115,7 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
   </form>
   <div data-step="1" hidden><p>Check your dates and saved choices before confirming.</p></div>
   <div data-step="2" hidden><strong id="reference"></strong></div>
-  <section data-step="1" hidden id="summary"><p id="dates"></p><ul></ul><div class="bar" id="lodgingCost" hidden><strong>Lodging subtotal (USD)</strong><strong id="amount"></strong></div></section>
+  <section data-step="1" hidden id="summary"><p id="dates"></p><ul></ul><div class="bar total"><strong>Estimated total (USD)</strong><strong id="total"></strong></div></section>
   <div data-step="1" hidden><div class="actions"><button id="edit">Edit details</button><button id="confirm" class="primary">Confirm itinerary</button></div></div>
   <div data-step="2" hidden><div class="actions"><button id="print">Print itinerary</button><button data-close class="primary">Done</button></div></div>
 </dialog>
@@ -151,7 +152,7 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
     around: ['Getting Here & Around', 'Plan your arrival, then choose how to get around Taniti City and the rest of the island.'],
     essentials: ['Visitor Essentials', 'A few practical details to help you prepare for your stay.'],
     faq: ['Frequently asked questions', 'Select a question to read the answer.'],
-    trip: ['My Trip', 'Choose a day for each saved item. Your plan stays in this browser. Select Check Out to review and confirm your itinerary.']
+    trip: ['My Trip', 'Choose a day for each saved item. Your plan stays in this browser. Select Check Out to review prices and confirm your itinerary.']
   };
   const options = {
     things: [
@@ -193,11 +194,12 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
     ['Where can I stay?', 'Choose from a hostel, family-owned hotels, bed and breakfasts or a four-star resort. Open Lodging to compare them.'],
     ['Can I buy groceries late at night?', options.dining[3][2]],
     ['What currency should I bring?', options.essentials[0][2]],
-    ['How do I check out?', 'Save an item, open My Trip and select Check Out. Enter dates and the number of travelers, review your selections and confirm your itinerary. You can then print your trip details.'],
+    ['How do I check out?', 'Save an item, open My Trip and select Check Out. Enter dates and the number of travelers, review the estimated total in USD and confirm your itinerary. You can then print your trip details.'],
     ['How do I save my plans?', 'Select Add to My Trip on a listing. Open My Trip to assign a day or remove an item. Plans are saved only in this browser.']
   ];
   const items = new Map();
   for (const [section, rows] of Object.entries(options)) {
+    if(section==='essentials') continue;
     for (const [id,title,description] of rows) items.set(id,{section,title,description});
   }
   const storageKey = 'taniti.plan.v1';
@@ -229,10 +231,21 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
       <p>${author} (${year}). <i>${title}</i>${translation?' ['+translation+']':''} [Photograph]. Wikimedia Commons. <a href="${url}">${url}</a></p></li>`;
   }).join('');
   const status = document.getElementById('status');
-  const lodgingRates = {hostel:35, hotel:125, breakfast:95, resort:280};
-  const dollars = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
-  function stayRate(id) {
-    return dollars.format(lodgingRates[id])+' USD per '+(id==='hostel'?'guest per night':'room per night (2 guests)');
+  const rates = {
+    bay:0, reef:45, forest:85, volcano:65, history:12, night:25,
+    hostel:35, hotel:125, breakfast:95, resort:280,
+    local:16, american:20, asian:22, market:15,
+    air:350, ship:475, bus:3, car:55, bike:15
+  };
+  const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+  function price(id,nights=1,people=1) {
+    const rate=rates[id]||0;
+    const room=items.get(id).section==='lodging' && id!=='hostel';
+    const count=room?Math.ceil(people/2):id==='car'?1:people;
+    const days=room||id==='hostel'?nights:1;
+    const unit=room?'room/night (2 guests)':id==='hostel'?'guest/night':id==='car'?'vehicle for one day':id==='bike'?'person for one day':id==='bus'?'person per ride':id==='air'?'person one way':'person';
+    const label=rate?usd.format(rate)+' USD per '+unit:'Free';
+    return {label, amount:rate*count*days, quantity:rate && count*days>1?' × '+(count*days):''};
   }
   function card(id, saved) {
     const {section,title,description} = items.get(id);
@@ -240,7 +253,7 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
       ? `<label>Day <select data-day="${id}" aria-label="Day for ${title}">${Array.from({length:31},(_,i)=>
           `<option value="${i}" ${plan.get(id)===i?'selected':''}>${i||'Unscheduled'}</option>`).join('')}</select></label>`
       : '';
-    return `<article>${saved?'<small>'+guide[section][0]+'</small>':''}<h2 id="title-${id}">${title}</h2><p>${description}</p>${section==='lodging'?`<span class="stayRate">${stayRate(id)}</span>`:''}
+    return `<article>${saved?'<small>'+guide[section][0]+'</small>':''}<h2 id="title-${id}">${title}</h2><p>${description}</p><span class="rate">${price(id).label}</span>
       ${control}<button data-save="${id}" aria-describedby="title-${id}">${saved?'Remove':plan.has(id)?'Remove from My Trip':'+ Add to My Trip'}</button></article>`;
   }
   const shortcuts = ['things','lodging','around'];
@@ -289,22 +302,16 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
     const start=arrival.valueAsNumber;
     const nights=(departure.valueAsNumber-start)/86400000;
     dialog.querySelector('#dates').textContent = formatDate(start)+' – '+formatDate(departure.valueAsNumber)+' · '+nights+' night'+(nights===1?'':'s')+' · '+travelers.value+' traveler'+(travelers.value==='1'?'':'s');
-    const stay=form.elements.stay.value;
-    const cost=dialog.querySelector('#lodgingCost');
-    cost.hidden=!stay;
-    let breakdown='';
-    if(stay) {
-      const hostel=stay==='hostel';
-      const units=hostel?Number(travelers.value):Math.ceil(Number(travelers.value)/2);
-      breakdown=dollars.format(lodgingRates[stay])+' × '+units+(hostel?' guest':' room')+(units===1?'':'s')+' × '+nights+' night'+(nights===1?'':'s');
-      cost.querySelector('#amount').textContent=dollars.format(lodgingRates[stay]*units*nights);
-    } else cost.querySelector('#amount').textContent='';
+    let total=0;
     dialog.querySelector('ul').innerHTML=[...plan]
       .filter(([id])=>items.get(id).section!=='lodging'||id===form.elements.stay.value)
       .sort((a,b)=>(a[1]||31)-(b[1]||31)).map(([id,day])=>{
+        const line=price(id,nights,Number(travelers.value));
+        total+=line.amount;
         const when=items.get(id).section==='lodging'?'Full stay':day?formatDate(start+(day-1)*86400000):'Flexible';
-        return `<li><div><strong>${items.get(id).title}</strong><span>${when}</span>${id===stay?`<span>${breakdown}</span>`:''}</div></li>`;
+        return `<li><div><strong>${items.get(id).title}</strong><span>${when}</span><span>${line.label}${line.quantity}</span></div><strong>${usd.format(line.amount)}</strong></li>`;
       }).join('');
+    dialog.querySelector('#total').textContent=usd.format(total);
     step(1);
   };
   dialog.querySelector('#edit').onclick=()=>step(0);
@@ -325,6 +332,8 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
     if(name==='home') content=links();
     else if(name==='faq') content=questions.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
     else if(name==='trip') content=plan.size ? [...plan.keys()].sort((a,b)=>(plan.get(a)||31)-(plan.get(b)||31)).map(id=>card(id,true)).join('') : links();
+    else if(name==='essentials') content=options.essentials.map(([,title,description])=>
+      `<article><h2>${title}</h2><p>${description}</p></article>`).join('');
     else content=options[name].map(([id])=>card(id,false)).join('');
     if(name==='trip') content=`<div class="bar booking"><strong>${plan.size?plan.size+' saved item'+(plan.size===1?'':'s'):'Save an item to check out'}</strong><button id="begin" class="primary" ${plan.size?'':'disabled'}>Check Out</button></div>`+content;
     main.innerHTML=`<div class="hero ${name==='home'?'home':''}">${file?'':island}

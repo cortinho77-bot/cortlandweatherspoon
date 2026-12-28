@@ -3,63 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Taniti tourism prototype</title>
-<meta name="claude:search" content="A first-draft prototype of a tourism website for the fictional island of Taniti. A top menu switches between Home, Things to Do, Lodging, Dining, Getting Here and Around, Visitor Essentials, FAQ and My Trip, and each page shows one full-screen background photo of a Pacific island scene. Plain grayscale wireframe styling with a photo credit in the footer.">
+<title>Taniti | Island travel guide</title>
 <style>
-* { 
-  box-sizing: border-box;
- }
-body { 
-  margin: 0; min-height: 100vh; 
-  display: flex; 
-  flex-direction: column; 
-  font: 16px Arial, Helvetica, sans-serif; 
-  color: #222; }
-header { 
-  display: flex;
-   flex-wrap: wrap; 
-   align-items: center; 
-   gap: 8px; 
-   padding: 10px 16px; 
-   background: #fff; 
-   border-bottom: 1px solid #999; 
-  }
-nav { 
-  display: flex;
-   flex-wrap: wrap; 
-   gap: 4px; 
-   margin-left: auto; }
-button { 
-  font: inherit; 
-  min-height: 44px; 
-  padding: 0 12px; border: 0; 
-  background: #fff; 
-  color: #222; cursor: pointer; 
+* {box-sizing:border-box}
+body {margin:0;color:#153936;background:#fafaf6;font:16px/1.55 Arial,sans-serif}
+header,nav,.actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+header {padding:12px 4%;background:white;justify-content:space-between}
+button,summary,select {font:inherit;cursor:pointer;color:inherit;min-height:44px}
+button {background:white;border:0;padding:8px 13px;border-radius:6px;font-weight:600}
+button:hover,button.on {background:#e1f1ec}
+button.on {text-decoration:underline;text-underline-offset:5px}
+.logo {letter-spacing:3px;border:2px solid;font-weight:800}
+.trip,button.primary,.trip.on,.trip:hover {background:#075c54;color:white}
+.primary:hover {background:#063e39}
+:focus-visible {outline:3px solid #da7629;outline-offset:3px}
+.hero {position:relative;background:#10615d center 48%/cover;isolation:isolate;color:white;display:flex;align-items:end;min-height:clamp(205px,33vh,370px)}
+.home {min-height:58vh}
+.hero:before {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#021d22cf,transparent 95%),linear-gradient(90deg,#05252875,transparent 80%);z-index:-1}
+svg {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.wrap {width:min(1120px,90%);margin:auto}
+.hero .wrap {margin:0 auto;padding:38px 0}
+h1,h2,p {margin:0}
+h1 {font:normal clamp(36px,5vw,74px)/1.1 Georgia,serif;outline:none}
+.hero p {max-width:640px;font-size:1.12rem;margin-top:12px}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;padding:28px 0 42px}
+article,details {border:1px solid #d6e0da;background:white;padding:22px;border-radius:12px;display:flex;flex-direction:column;align-items:start;gap:12px}
+h2 {font:normal 1.6rem/1.2 Georgia,serif}
+article p,details p {color:#435955}
+article button,.actions {margin-top:auto}
+article button {border:1px solid #a7c7bd;color:#075c54}
+small {text-transform:uppercase;letter-spacing:2px;color:#076b62;font-weight:bold}
+.faq {display:block;max-width:850px}
+details {display:block;margin-bottom:10px;padding:8px 20px}
+summary {font-weight:bold;padding:10px 0}
+details p {padding-bottom:14px}
+select {background:white;border:1px solid #96b3ac;border-radius:5px;padding:5px}
+label {display:flex;align-items:center;gap:8px}
+footer {font-size:13px;padding:18px 5%;background:#e8efea}
+a {color:inherit}
+@media(max-width:760px){
+header {padding:8px 4%}
+nav {display:grid;grid-template-columns:1fr 1fr;width:100%;gap:2px}
+nav button {font-size:14px;padding:4px}
+.trip {position:absolute;right:4%;top:8px}
+.home {min-height:310px}
+.hero .wrap {padding:26px 0}
+.grid {padding-top:16px}
 }
-button:focus-visible { 
-  outline: 3px solid #222; 
-  outline-offset: 2px; 
-}
-button.on { 
-  text-decoration: underline; 
-}
-.logo { border: 1px solid #222; 
-  font-weight: bold;
- }
-.trip { background: #333; color: #fff; 
-  border-radius: 4px; 
-}
-main { flex: 1; min-height: 60vh; 
-  background: #ddd center / cover no-repeat;
- }
-footer { padding: 12px 16px; 
-  background: #eee; border-top: 1px solid #999; 
-  font-size: 13px; color: #444; 
-}
-footer a 
-{ 
-  color: #222; 
-  }
 </style>
 </head>
 <body>
@@ -77,7 +67,8 @@ footer a
   </nav>
 </header>
 
-<main id="page" role="img"></main>
+<main id="page"></main>
+<div role="status" id="status" class="wrap"></div>
 
 <footer>© Taniti Tourism (prototype) · <span id="credit"></span></footer>
 
@@ -91,28 +82,150 @@ footer a
     dining:     ['food.jpg',    'Grilled salmon dish, Italy', 'Pava', 'CC BY-SA 3.0 IT', 'by-sa/3.0/it/', '"15_-_ITALY_-_grill_salmon_with_lattuce.jpg'],
     around:     ['airport.jpg', 'Approaching Nadi International Airport, Fiji', 'Maksym Kozlenko', 'CC BY-SA 4.0', 'by-sa/4.0/', 'Approaching_Nadi_International_Airport.jpg'],
     essentials: ['street.jpg',  'Beach Street, Levuka, Fiji', 'Anton Leddin', 'CC BY-SA 3.0', 'by-sa/3.0/', 'BeachStreetLevuka.jpg'],
-    faq:        ['beach.jpg',   'Wailoaloa Beach, Viti Levu, Fiji', 'Keith Yahl', 'CC BY 2.0', 'by/2.0/', 'Fiji_Public_Beach.jpg'],
     trip:       ['hotel.jpg',   'Kadavu Hotel, Fiji', 'Stefan Heinrich', 'CC BY-SA 3.0', 'by-sa/3.0/', 'Kandavu_Hotel.jpg']
   };
 
   const main = document.getElementById('page');
   const credit = document.getElementById('credit');
 
-  function show(name) {
-    const [file, place, author, license, licenseLink, source] = pages[name];
-    main.style.backgroundImage = `url(img/${file})`;
-    main.setAttribute('aria-label', `Photo: ${place}`);
-    credit.innerHTML = `Photo: ${place} by ${author}, <a href="https://creativecommons.org/licenses/${licenseLink}">${license}</a>, ` +
-      `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(source)}">source</a>`;
-    document.querySelectorAll('header button').forEach(b => b.classList.toggle('on', b.dataset.page === name));
+  const guide = {
+    home: ['Explore Taniti', 'From the beaches of Yellow Leaf Bay to the rainforest trails of the interior, plan your time on this small Pacific island.'],
+    things: ['Things to Do', 'Choose a beach day, a trip into the rainforest or an evening in Merriton Landing.'],
+    lodging: ['Lodging', 'Compare places to stay. The Tanitian government regulates and regularly inspects all lodging.'],
+    dining: ['Dining', 'Taniti has ten restaurants. Choose a meal below or pick up groceries for a picnic.'],
+    around: ['Getting Here & Around', 'Plan your arrival, then choose how to get around Taniti City and the rest of the island.'],
+    essentials: ['Visitor Essentials', 'A few practical details to help you prepare for your stay.'],
+    faq: ['Frequently asked questions', 'Select a question to read the answer.'],
+    trip: ['My Trip', 'Choose a day for each saved item. Your plan stays in this browser. Saving an item does not make a reservation.']
+  };
+  const options = {
+    things: [
+      ['bay','Yellow Leaf Bay','Spend a morning on the sandy beaches near Taniti City or explore the rocky shoreline.'],
+      ['reef','Snorkeling','Explore the reefs off the coast. Ask a local tour operator about equipment and guided trips.'],
+      ['forest','Rainforest zip-lining','See the tropical forest from above on a guided zip-line tour.'],
+      ['volcano','Volcano sightseeing','Take a guided trip into the mountainous interior to see the island’s small active volcano.'],
+      ['history','Local history museum','Learn about Taniti’s fishing and farming traditions before exploring the city on foot.'],
+      ['night','Merriton Landing','Spend an evening near the bay with a visit to the arcade, bowling alley or local pubs.']
+    ],
+    lodging: [
+      ['hostel','Budget hostel','Keep overnight costs low and leave more of your budget for island excursions.'],
+      ['hotel','Family-owned hotels','Choose a smaller hotel for a more personal stay. Ask your hosts about nearby places to eat.'],
+      ['breakfast','Bed and breakfasts','Start the day with breakfast at your lodging before heading out to explore.'],
+      ['resort','Four-star resort','Taniti has one large four-star resort for visitors who prefer a full-service stay.']
+    ],
+    dining: [
+      ['local','Local fish and rice','Five restaurants specialize in the island’s traditional combination of fish and rice.'],
+      ['american','American-style meals','Three restaurants serve American-style food for visitors looking for familiar dishes.'],
+      ['asian','Pan-Asian cuisine','Two restaurants offer Pan-Asian dishes for a change from the local seafood menus.'],
+      ['market','Groceries','Shop at two supermarkets or two smaller grocery stores. One convenience store stays open 24 hours a day.']
+    ],
+    around: [
+      ['air','By air','Most visitors fly into Taniti’s small airport, which handles small jets and propeller planes. Rental cars are available near the airport.'],
+      ['ship','By sea','A small cruise ship docks in Yellow Leaf Bay for one night each week. Check your sailing itinerary for time ashore.'],
+      ['bus','By bus','Public buses run in Taniti City from 5 a.m. to 11 p.m. daily. Private buses serve the rest of the island.'],
+      ['car','Taxi or rental car','Take a taxi in Taniti City or rent a car near the airport for trips beyond the city.'],
+      ['bike','On foot or by bike','Explore the city on foot or rent a bicycle and helmet. Helmets are required on the island.']
+    ],
+    essentials: [
+      ['money','Money','Taniti uses the U.S. dollar. Many businesses accept major credit cards. Banks can exchange currency.'],
+      ['power','Power outlets','Outlets supply 120 volts, the same as in the United States. Check your devices before packing.'],
+      ['holiday','Local holidays','Many attractions and restaurants close on national holidays. Check opening dates before setting your itinerary.']
+    ]
+  };
+  const questions = [
+    ['How do I get to Taniti?', options.around[0][2]+' '+options.around[1][2]],
+    ['Do I need to rent a car?', 'Taniti City is walkable. '+options.around[2][2]],
+    ['Where can I stay?', 'Choose from a hostel, family-owned hotels, bed and breakfasts or a four-star resort. Open Lodging to compare them.'],
+    ['Can I buy groceries late at night?', options.dining[3][2]],
+    ['What currency should I bring?', options.essentials[0][2]],
+    ['How do I save my plans?', 'Select Add to My Trip on a listing. Open My Trip to assign a day or remove an item. Plans are saved only in this browser and do not create bookings.']
+  ];
+  const items = new Map();
+  for (const [section, rows] of Object.entries(options)) {
+    for (const [id,title,description] of rows) items.set(id,{section,title,description});
   }
+  const storageKey = 'taniti.plan.v1';
+  let plan = new Map(), temporary = false;
+  try {
+    plan = new Map(JSON.parse(localStorage.getItem(storageKey) || '[]')
+      .filter(([id,day]) => items.has(id) && Number.isInteger(day) && day>=0 && day<=30));
+  } catch { temporary = true; }
 
-  document.querySelector('header').addEventListener('click', e => {
-    const button = e.target.closest('button');
-    if (button) show(button.dataset.page);
+  function persist() {
+    try { localStorage.setItem(storageKey,JSON.stringify([...plan])); temporary=false; }
+    catch { temporary=true; }
+  }
+  const status = document.getElementById('status');
+  function card(id, saved) {
+    const {section,title,description} = items.get(id);
+    const control = saved
+      ? `<label>Day <select data-day="${id}" aria-label="Day for ${title}">${Array.from({length:31},(_,i)=>
+          `<option value="${i}" ${plan.get(id)===i?'selected':''}>${i||'Unscheduled'}</option>`).join('')}</select></label>`
+      : '';
+    return `<article>${saved?'<small>'+guide[section][0]+'</small>':''}<h2 id="title-${id}">${title}</h2><p>${description}</p>
+      ${control}<button data-save="${id}" aria-describedby="title-${id}">${saved?'Remove':plan.has(id)?'Remove from My Trip':'+ Add to My Trip'}</button></article>`;
+  }
+  const shortcuts = ['things','lodging','around'];
+  function links() {
+    return shortcuts.map(section=>`<article><h2>${guide[section][0]}</h2><p>${guide[section][1]}</p>
+      <button data-page="${section}" class="primary">${{things:'Explore activities',lodging:'Find a stay',around:'Plan transportation'}[section]} →</button></article>`).join('');
+  }
+  const island = `<svg aria-hidden="true" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#62bcbf"/><stop offset="1" stop-color="#ffe5a5"/></linearGradient></defs>
+    <path fill="url(#sky)" d="M0 0H1440V320H0Z"/><circle cx="843" cy="122" r="70" fill="#ffe5a2"/>
+    <path fill="#428681" d="M0 234L360 75L600 197L730 225L931 126L972 133L1060 55L1240 180L1440 104V320H0Z"/>
+    <path fill="#175d56" d="M0 232L276 103L491 175L680 243L899 196L1010 152L1090 168L1370 38L1440 61V320H0Z"/>
+    <path fill="#239eaa" d="M0 235H1440V320H0Z"/><path fill="#94dcd1" d="M750 241h176l-124 6zm35 13h110l-67 5zm-49 20h172l-102 6z"/>
+    <path stroke="#15484d" stroke-width="4" fill="none" d="M661 88q15-4 25 8q7-15 21-16m10-21q10-3 18 6q3-10 15-11"/>
+  </svg>`;
+  let current;
+  function show(name, focus=true) {
+    current=name;
+    const [title,intro]=guide[name];
+    const [file,place,author,license,licenseLink,source]=pages[name]||[];
+    credit.innerHTML = file ? `Photo: ${place} by ${author}, <a href="https://creativecommons.org/licenses/${licenseLink}">${license}</a> · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(source)}">source</a>` : 'Island illustration';
+    let content;
+    if(name==='home') content=links();
+    else if(name==='faq') content=questions.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+    else if(name==='trip') content=plan.size ? [...plan.keys()].sort((a,b)=>(plan.get(a)||31)-(plan.get(b)||31)).map(id=>card(id,true)).join('') : links();
+    else content=options[name].map(([id])=>card(id,false)).join('');
+    main.innerHTML=`<div class="hero ${name==='home'?'home':''}">${file?'':island}
+      <div class="wrap"><h1 tabindex="-1">${title}</h1><p>${name==='trip'&&!plan.size?'Your trip is empty. Browse the guides below and select Add to My Trip to start planning.':intro}</p></div></div>
+      <div class="wrap grid ${name==='faq'?'faq':''}">${content}</div>`;
+    if(file) main.firstElementChild.style.backgroundImage='url(img/'+file+')';
+    document.querySelectorAll('header button').forEach(b=>{
+      const active=b.dataset.page===name;
+      b.classList.toggle('on',active);
+      if(active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+    });
+    document.querySelector('.trip').textContent='My Trip'+(plan.size?' ('+plan.size+')':'');
+    status.textContent=temporary?'Browser storage unavailable. Plans may be lost on refresh.':'';
+    if(focus) {main.querySelector('h1').focus({preventScroll:true}); window.scrollTo(0,0);}
+  }
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('button');
+    if(!button) return;
+    if(button.dataset.page) return show(button.dataset.page);
+    const id=button.dataset.save;
+    if(!items.has(id)) return;
+    const remove=plan.has(id);
+    if(remove) plan.delete(id); else plan.set(id,0);
+    persist();
+    show(current,false);
+    const next=main.querySelector('[data-save="'+id+'"]')||main.querySelector('button');
+    next.focus({preventScroll:true});
+    if(current==='trip') next.scrollIntoView({block:'nearest'});
+    status.textContent=items.get(id).title+(remove?' removed from':' added to')+' My Trip.'+(temporary?' Changes last only until refresh.':'');
   });
-
-  show('home');
+  main.addEventListener('change',e=>{
+    const id=e.target.dataset.day;
+    if(!plan.has(id)) return;
+    plan.set(id,Number(e.target.value));
+    persist();
+    show('trip',false);
+    main.querySelector('[data-day="'+id+'"]').focus();
+  });
+  show('home',false);
 }
 </script>
 </body>

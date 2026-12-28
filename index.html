@@ -197,9 +197,10 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
     ['How do I check out?', 'Save an item, open My Trip and select Check Out. Enter dates and the number of travelers, review the estimated total in USD and confirm your itinerary. You can then print your trip details.'],
     ['How do I save my plans?', 'Select Add to My Trip on a listing. Open My Trip to assign a day or remove an item. Plans are saved only in this browser.']
   ];
+  const informationOnly = new Set(['essentials','dining']);
   const items = new Map();
   for (const [section, rows] of Object.entries(options)) {
-    if(section==='essentials') continue;
+    if(informationOnly.has(section)) continue;
     for (const [id,title,description] of rows) items.set(id,{section,title,description});
   }
   const storageKey = 'taniti.plan.v1';
@@ -234,7 +235,6 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
   const rates = {
     bay:0, reef:45, forest:85, volcano:65, history:12, night:25,
     hostel:35, hotel:125, breakfast:95, resort:280,
-    local:16, american:20, asian:22, market:15,
     air:350, ship:475, bus:3, car:55, bike:15
   };
   const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
@@ -332,7 +332,7 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
     if(name==='home') content=links();
     else if(name==='faq') content=questions.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
     else if(name==='trip') content=plan.size ? [...plan.keys()].sort((a,b)=>(plan.get(a)||31)-(plan.get(b)||31)).map(id=>card(id,true)).join('') : links();
-    else if(name==='essentials') content=options.essentials.map(([,title,description])=>
+    else if(informationOnly.has(name)) content=options[name].map(([,title,description])=>
       `<article><h2>${title}</h2><p>${description}</p></article>`).join('');
     else content=options[name].map(([id])=>card(id,false)).join('');
     if(name==='trip') content=`<div class="bar booking"><strong>${plan.size?plan.size+' saved item'+(plan.size===1?'':'s'):'Save an item to check out'}</strong><button id="begin" class="primary" ${plan.size?'':'disabled'}>Check Out</button></div>`+content;

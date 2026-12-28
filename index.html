@@ -69,6 +69,13 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
  body:has(dialog[open]) > :not(dialog),dialog button {display:none}
  dialog[open] {position:static;width:100%;max-height:none;overflow:visible}
 }
+#sources {margin:14px auto 0;max-width:1000px;font-size:1rem}
+#sources summary {color:#075c54}
+#sources li {margin:16px 0;list-style:none}
+#sources ul {padding:0}
+#sources p {padding:0 0 0 2em;text-indent:-2em;line-height:2;overflow-wrap:anywhere}
+#sources small {font-size:.86rem;letter-spacing:0;text-transform:none}
+#sources a {text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -105,7 +112,14 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
   <div data-step="1" hidden><div class="actions"><button id="edit">Edit details</button><button id="confirm" class="primary">Confirm demo booking</button></div></div>
   <div data-step="2" hidden><div class="actions"><button id="print">Print itinerary</button><button data-close class="primary">Done</button></div></div>
 </dialog>
-<footer>© Taniti Tourism (prototype) · <span id="credit"></span></footer>
+<footer>© Taniti Tourism (prototype) · <span id="credit"></span>
+<details id="sources">
+  <summary>Image references (APA 7)</summary>
+  <ul id="references"></ul>
+  <strong>FAQ illustration</strong>
+  <div>The island landscape is an original illustration created for this prototype.</div>
+  <div>The dining photograph uses its 2015 publication year because the camera date is invalid.</div>
+</details></footer>
 
 <script>
 {
@@ -191,6 +205,23 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
     try { localStorage.setItem(storageKey,JSON.stringify([...plan])); temporary=false; }
     catch { temporary=true; }
   }
+  // Entries are ordered alphabetically by photographer.
+  const citations = [
+    ['trip','Heinrich, S.',1996,'Kadavu Hotel'],
+    ['things','Hsu, F.',2017,'2017 Sarasota adventure kayak guided tour the fleet 02 FRD 9380'],
+    ['lodging','Jpatokal',2019,'Sheraton Denarau poolside view'],
+    ['around','Kozlenko, M.',2014,'Approaching Nadi International Airport'],
+    ['essentials','Leddin, A.',2000,'BeachStreetLevuka'],
+    ['dining','Pava',2015,'Salmone alla griglia e lattuga','Grilled salmon and lettuce'],
+    ['home','Yahl, K.',2023,'Fiji public beach']
+  ];
+  document.getElementById('references').innerHTML = citations.map(([key,author,year,title,translation])=>{
+    const [,,creator,license,path,filename]=pages[key];
+    const url='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(filename);
+    const section=key==='home'?'Home':guide[key][0];
+    return `<li><small>${section} · ${creator} · <a href="https://creativecommons.org/licenses/${path}">${license}</a></small>
+      <p>${author} (${year}). <i>${title}</i>${translation?' ['+translation+']':''} [Photograph]. Wikimedia Commons. <a href="${url}">${url}</a></p></li>`;
+  }).join('');
   const status = document.getElementById('status');
   function card(id, saved) {
     const {section,title,description} = items.get(id);
@@ -261,7 +292,7 @@ dialog li {border-top:1px solid #d6e0da;padding:10px 0}
     current=name;
     const [title,intro]=guide[name];
     const [file,place,author,license,licenseLink,source]=pages[name]||[];
-    credit.innerHTML = file ? `Photo: ${place} by ${author}, <a href="https://creativecommons.org/licenses/${licenseLink}">${license}</a> · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(source)}">source</a>` : 'Island illustration';
+    credit.innerHTML = file ? `Photo: ${place} (${citations.find(entry=>entry[0]===name)[1].split(',')[0]}, ${citations.find(entry=>entry[0]===name)[2]}) · ${author}, <a href="https://creativecommons.org/licenses/${licenseLink}">${license}</a> · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(source)}">source</a>` : 'Original island illustration';
     let content;
     if(name==='home') content=links();
     else if(name==='faq') content=questions.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
